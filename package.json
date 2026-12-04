@@ -1,0 +1,58 @@
+{
+  "name": "video-to-affiliate",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "CLERK_KEYLESS_DISABLED=1 vite dev",
+    "build": "vite build",
+    "start": "node .output/server/index.mjs",
+    "typecheck": "react-router typegen && tsc --noEmit",
+    "lint": "oxlint --deny-warnings",
+    "test": "vitest run",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "test:db:local": "node scripts/test-db-local.ts",
+    "smoke:gemini": "node scripts/smoke-gemini.ts",
+    "smoke:brief": "node scripts/smoke-brief.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.ts",
+    "repos": "node scripts/repos.ts",
+    "verify": "node scripts/verify.ts",
+    "prepare": "effect-tsgo patch --typescript --no-oxlint && node scripts/install-git-hooks.ts",
+    "format": "biome format --write",
+    "format:check": "biome format"
+  },
+  "dependencies": {
+    "@clerk/react-router": "3.6.33",
+    "@react-router/node": "8.4.0",
+    "@vercel/blob": "2.8.1",
+    "@vercel/functions": "3.10.1",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.0.4",
+    "isbot": "5.2.2",
+    "nitro": "3.0.260903-beta",
+    "pg": "8.23.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-router": "8.4.0",
+    "workflow": "5.2.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@effect/tsgo": "0.52.0",
+    "@react-router/dev": "8.4.0",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.11",
+    "oxlint": "1.88.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.4"
+  }
+}

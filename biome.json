@@ -1,0 +1,70 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "app/**",
+      "server/**",
+      "workflows/**",
+      "scripts/**",
+      "tests/**",
+      "*.ts",
+      "package.json",
+      "tsconfig.json",
+      ".oxlintrc.json",
+      "vercel.json",
+      "biome.json",
+      ".vscode/settings.json",
+      ".claude/settings.json",
+      ".claude/hooks/**",
+      "!!drizzle",
+      "!pnpm-lock.yaml",
+      "!**/*.md",
+      "!**/*.mdx",
+      "!!.react-router",
+      "!!build",
+      "!!.output",
+      "!!.vercel",
+      "!!.nitro",
+      "!!node_modules",
+      "!!repos",
+      "!!.workflow-data",
+      "!!.swc"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120,
+    "lineEnding": "lf"
+  },
+  "linter": {
+    "enabled": false
+  },
+  "assist": {
+    "enabled": false
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all"
+    }
+  },
+  "overrides": [
+    {
+      "includes": [".vscode/**"],
+      "json": {
+        "parser": {
+          "allowComments": true,
+          "allowTrailingCommas": true
+        }
+      }
+    }
+  ]
+}

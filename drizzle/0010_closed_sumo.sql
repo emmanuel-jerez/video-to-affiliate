@@ -1,0 +1,2 @@
+ALTER TABLE "jobs" ADD COLUMN "options" jsonb DEFAULT '{"closeness":"close"}'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "jobs" ADD CONSTRAINT "jobs_options_check" CHECK (jsonb_typeof("jobs"."options") = 'object');

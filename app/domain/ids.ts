@@ -1,0 +1,22 @@
+import { z } from "zod";
+
+export const productIdSchema = z.uuid().brand<"ProductId">();
+export type ProductId = z.infer<typeof productIdSchema>;
+export const productVersionIdSchema = z.uuid().brand<"ProductVersionId">();
+export type ProductVersionId = z.infer<typeof productVersionIdSchema>;
+export const sourceVideoIdSchema = z.uuid().brand<"SourceVideoId">();
+export type SourceVideoId = z.infer<typeof sourceVideoIdSchema>;
+export const analysisIdSchema = z.uuid().brand<"AnalysisId">();
+export type AnalysisId = z.infer<typeof analysisIdSchema>;
+export const analysisVersionIdSchema = z.uuid().brand<"AnalysisVersionId">();
+export type AnalysisVersionId = z.infer<typeof analysisVersionIdSchema>;
+export const briefIdSchema = z.uuid().brand<"BriefId">();
+export type BriefId = z.infer<typeof briefIdSchema>;
+export const briefVersionIdSchema = z.uuid().brand<"BriefVersionId">();
+export type BriefVersionId = z.infer<typeof briefVersionIdSchema>;
+export const jobIdSchema = z.uuid().brand<"JobId">();
+export type JobId = z.infer<typeof jobIdSchema>;
+export const shareLinkIdSchema = z.uuid().brand<"ShareLinkId">();
+export type ShareLinkId = z.infer<typeof shareLinkIdSchema>;
+export const artifactIdSchema = z.uuid().brand<"ArtifactId">();
+export type ArtifactId = z.infer<typeof artifactIdSchema>;

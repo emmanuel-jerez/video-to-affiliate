@@ -1,0 +1,54 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "import"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "off",
+    "pedantic": "off",
+    "perf": "off",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "rules": {
+    "react/rules-of-hooks": "error"
+  },
+  "overrides": [
+    {
+      "files": ["app/domain/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": ["react-router", "@vercel/blob/client"],
+            "patterns": [
+              "react-router/**",
+              "@react-router/**",
+              "@clerk/**",
+              {
+                "regex": "^\\.\\./(?:$|[^d]|d(?:$|[^b])|db[^/])"
+              },
+              {
+                "regex": "^\\.\\.?/(?:.*/)?\\.\\.(?:/|$)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["tests/**"],
+      "plugins": ["typescript", "unicorn", "oxc", "react", "import", "vitest"],
+      "rules": {
+        "vitest/expect-expect": "error",
+        "vitest/hoisted-apis-on-top": "error",
+        "vitest/no-disabled-tests": "error",
+        "vitest/no-focused-tests": "error",
+        "vitest/no-standalone-expect": "error",
+        "vitest/require-awaited-expect-poll": "error",
+        "vitest/valid-describe-callback": "error",
+        "vitest/valid-expect": "error"
+      }
+    }
+  ]
+}

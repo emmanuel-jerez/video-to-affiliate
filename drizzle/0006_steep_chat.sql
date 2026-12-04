@@ -1,0 +1,4 @@
+ALTER TABLE "analysis_versions" DROP CONSTRAINT "analysis_versions_ai_provenance_check";--> statement-breakpoint
+ALTER TABLE "brief_versions" DROP CONSTRAINT "brief_versions_ai_provenance_check";--> statement-breakpoint
+ALTER TABLE "analysis_versions" ADD CONSTRAINT "analysis_versions_ai_provenance_check" CHECK ("analysis_versions"."origin" <> 'ai' or ("analysis_versions"."model_id" is not null and "analysis_versions"."prompt_version" is not null and "analysis_versions"."settings" is not null and jsonb_typeof("analysis_versions"."settings") = 'object'));--> statement-breakpoint
+ALTER TABLE "brief_versions" ADD CONSTRAINT "brief_versions_ai_provenance_check" CHECK ("brief_versions"."origin" <> 'ai' or ("brief_versions"."model_id" is not null and "brief_versions"."prompt_version" is not null and "brief_versions"."settings" is not null and jsonb_typeof("brief_versions"."settings") = 'object'));

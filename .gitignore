@@ -1,0 +1,11 @@
+node_modules/
+build/
+.output/
+.nitro/
+.react-router/
+.vercel/
+.workflow-data/
+.env*
+!.env.example
+/.swc
+/repos/
