@@ -1,29 +1,81 @@
-# Reference Video to Affiliate Brief — Coding Agent Handoff
+# Video to Affiliate Brief
 
-Prepared: 2026-10-07
+## What it is
 
-## 1. Read this first
+An internal web app that turns a video you like into a filming brief for one of Beauty Co.'s products. An affiliate (an outside creator paid to make videos for the brand) can then film their own version from that brief.
 
-Build a web application that turns a reference video into a reusable, timestamped breakdown, then adapts that breakdown into a filming brief with suggested lines for a selected product. The breakdown also explains why the reference likely works: what kind of hook it uses, what format it is in, and how its scenes are structured. The resulting brief should give an affiliate enough detail to know what to talk about, what to film, and how to edit the video. It suggests lines that creators say in their own words, not a word-for-word script, and it suggests on-screen text only when a brief opts in (see [Decided on 2026-10-16](#decided-on-2026-10-16) and [Decided on 2026-10-20](#decided-on-2026-10-20)).
+## Why it exists
 
-The owner has explicitly proposed the following stack: **latest TypeScript, Zod, Effect, React Router, Neon, Gemini, Vercel Workflows, Vercel Sandbox, and Vercel Blob**. This stack supersedes the earlier technology proposal described below.
+The marketing team often finds a social video that works well and wants creators to make something similar for a Beauty Co. product. Doing that by hand means watching the video, writing down what is said and shown, and rewriting it all for the new product. It is slow, and briefs come out inconsistent.
 
-The [original request](#the-original-request) names an eye gel as the first product. Beauty Co.'s only active standalone eye gel on Shopify is the Instant Lift Eye Gel, so the sample data uses it. The app must still work for any product, so keep products as data, never hard-code one, and keep sample data clearly labeled.
+This app does the first draft for you. It keeps what made the original video work (the hook, the pacing, the before-and-after shot) and swaps in the product's real facts and the brand's rules.
 
-This document records the conversation and provides an implementation starting point. No application, database, deployment, dependency lockfile, or integration test was created during the original discussion. Later work is recorded in [Decision status](#3-decision-status) and [Selected versions](#selected-versions-verified-2026-10-13).
+## Who uses it and what it produces
 
-## 2. Historical context and reasons for creating this
+- **Marketing team members** upload reference videos, keep product profiles up to date, and create, edit, and approve briefs.
+- **Affiliates** receive the finished brief and film from it.
 
-### The original request
+The app produces two things:
 
-Kai Morgan asked for the tool in Slack. This handoff was first written without these messages, so it missed the eye gel and the request to explain why a video works. They were recorded here on 2026-10-15, verbatim:
+- **A video breakdown:** a transcript and a scene-by-scene description of the reference video. It names the type of hook (the opening that grabs attention), the format (for example, a tutorial or a before-and-after), and why the video likely works. This is an interpretation, not measured performance.
+- **A filming brief:** an overview, a pre-filming setup, a scene-by-scene table of actions and suggested talking points, and a filming guide. Creators say the lines in their own words; it is not a word-for-word script.
 
-> **11:00 AM** hmmm is there soemhting we can make where i can take a video for example like any video and AI can read it and basically dupe it  and create it into a brief/script and for us?
-> does that make sense?
->
-> **11:01 AM** and it would mke t into like a eyegel but still copying lke the video words visuals but just for eyegell (or any product) then we can send those to affiliates
->
-> **3:30 PM** sorry idk if youre owkring on that agent but can it also analyze the video as well like why its succesful what kind of hook it uses and what format teh video is in
+The first product is the Instant Lift Eye Gel, but any product can be added.
+
+## How it works
+
+1. **Sign in.** Access is by invitation only, with Google sign-in.
+2. **Add a reference video.** Upload a video file (MP4, MOV, or WebM, up to 3 minutes and 500 MB).
+3. **AI analysis.** Google's Gemini AI model watches the video and writes the breakdown. This runs in the background, so you can leave the page and come back.
+4. **Pick a product.** Choose a saved product profile. Each profile holds the product's facts, approved claims, things creators must say or avoid, and approved brief angles (the main selling idea, such as "needle-free alternative").
+5. **Generate the brief.** The AI adapts the reference to the product, picks the best-fitting angle, and explains why. You can add an ad code, creator type, offer wording (such as "67% off"), and whether to suggest on-screen text.
+6. **Review and edit.** The app flags possible problems, such as long lines or banned phrases. You can edit any part. Every save is kept as a new version, and AI regeneration never overwrites your edits.
+7. **Copy into a Google Doc.** One button copies the whole brief, formatted, ready to paste into a Google Doc and send to creators.
+
+### Brand rules for eye gel briefs
+
+These rules were approved for the Instant Lift Eye Gel. The app shows a warning when a brief seems to break the product's must-say or must-avoid lines, but a person still checks every brief.
+
+- Suggested talking points, never a script.
+- Under-eye bags come from natural aging, never from being tired.
+- Describe how skin looks, not what it physically does.
+- Correct product facts: name, amount, 5 minutes expressionless while it dries, and a link to Beauty Co.'s site.
+- Audience: women 45 to 65, with the creator's age said in the first 3 seconds.
+- Expressionless face in every shot of the face.
+- Approved claims only.
+- The chosen angle fits the reference, and the brief says why.
+
+Rules on sales language and the age callout are under review; see [Decided on 2026-10-20](#decided-on-2026-10-20).
+
+### Status
+
+As of the last update (2026-10-20): uploading, AI analysis, AI brief writing, editing, and copying to Google Docs all work. Not built yet: creating the Google Doc automatically (it needs access to Beauty Co.'s Google Workspace), and running the full rule checks automatically on every generated brief.
+
+---
+
+## For developers
+
+This section holds the stack, setup, commands, architecture, and the project's decision history. [AGENTS.md](AGENTS.md) covers how to verify and commit changes and the rules for domain code.
+
+**Stack:** TypeScript 7, Zod, Effect, React Router 8 (through Nitro), Neon Postgres with Drizzle, Gemini, Vercel Workflows, Vercel Blob, and Clerk for sign-in, deployed on Vercel. Vercel Sandbox is planned but not installed. Keep products as data; never hard-code one. Keep sample data clearly labeled.
+
+Quick start:
+
+```sh
+pnpm install --frozen-lockfile
+bws run -- pnpm db:migrate     # secrets come from Bitwarden Secrets Manager (BWS)
+bws run -- pnpm dev            # http://localhost:5173
+```
+
+See [Development commands](#development-commands) for the full list and [Git hooks and verification](#git-hooks-and-verification) for the checks.
+
+**Owner's goal:** turn a reference video's words and visuals into a product-specific brief that an affiliate can actually film.
+
+### 2. Historical context and reasons for creating this
+
+#### The original request
+
+Kai Morgan asked for the tool in Slack. This handoff was first written without those messages, so it missed the eye gel and the request to explain why a video works. They were added on 2026-10-15.
 
 The request asks for three things:
 
@@ -31,7 +83,7 @@ The request asks for three things:
 - **Hand the brief to affiliates,** who film the new video.
 - **Explain the reference:** why it works, what kind of hook it uses, and what format it is in.
 
-### The original business problem
+#### The original business problem
 
 The owner wants to take a video they like, have AI understand its words and visuals, and recreate its approach for a particular product. The intended output is a brief or script that the owner can send to affiliates who will film the adapted video.
 
@@ -49,7 +101,7 @@ The expected business value is to:
 
 These are intended benefits. No time savings, conversion improvements, or financial results have been measured.
 
-### How the idea developed
+#### How the idea developed
 
 1. **Reference video to product-specific affiliate brief.** The initial proposal was to extract both speech and visuals, adapt them to a product, and export a creator brief.
 2. **Side-by-side comparison became central.** The proposed editing experience compares the original words and shots with the adapted version, making the connection to the reference visible.
@@ -57,10 +109,9 @@ These are intended benefits. No time savings, conversion improvements, or financ
 4. **Gemini was evaluated as an initial AI provider.** It was recommended because it accepts video and can reason about audio, visuals, and timestamps. The discussion did not establish it as the best model through testing. TwelveLabs and text/image models were discussed as possible future comparisons.
 5. **An initial stack was suggested.** That suggestion used Next.js, Supabase, Trigger.dev, FFmpeg, Gemini, and Vercel. It was a proposal, not an existing codebase.
 6. **The owner supplied a different preferred stack.** They asked for latest TypeScript, Zod, Effect, React Router, Neon, Gemini, Vercel Workflows, Vercel Sandbox, and Vercel Blob. This is the stack to use for the implementation.
-7. **The current request is this handoff.** The owner wants a Markdown document that another coding agent can use without needing the original conversation.
-8. **The original Slack request resurfaced on 2026-10-15,** after step 5 and before the owner's review. It added two requirements this handoff lacked: the first product is an eye gel, and the analysis must explain the reference's hook, format, and why it works. The [creative breakdown](#creative-breakdown) and the eye gel sample data came from it.
+7. **The original Slack request resurfaced on 2026-10-15,** after step 5 and before the owner's review. It added two requirements this handoff lacked: the first product is an eye gel, and the analysis must explain the reference's hook, format, and why it works. The [creative breakdown](#creative-breakdown) and the eye gel sample data came from it.
 
-### What “adapting the video” means here
+#### What “adapting the video” means here
 
 Preserve and make explicit the reference's relevant creative structure:
 
@@ -80,9 +131,9 @@ The sample data shows the intended transformation. A reference for under-eye pat
 
 The initial deliverable is a **filming brief with suggested lines**, not a word-for-word script (see [Decided on 2026-10-16](#decided-on-2026-10-16)). Automatically generating a finished replacement video is outside the initial scope.
 
-## 3. Decision status
+### 3. Decision status
 
-### Confirmed by the owner
+#### Confirmed by the owner
 
 - The product should turn reference videos into product-specific affiliate scripts and briefs.
 - Both words and visuals matter.
@@ -92,7 +143,7 @@ The initial deliverable is a **filming brief with suggested lines**, not a word-
 - Use the latest versions of the specified TypeScript / Zod / Effect / React Router / Neon / Gemini / Vercel stack.
 - Preserve the historical context and stack decisions in this handoff.
 
-### Decided on 2026-10-13
+#### Decided on 2026-10-13
 
 - **Repository:** `gitlab.com:beauty-co/video-to-affiliate`, default branch `main`. Steps 1 and 2 of [Implementation order](#11-implementation-order) are done: the repository holds a minimal scaffold with pinned dependencies (see [Selected versions](#selected-versions-verified-2026-10-13)). Step 3 deploys it to Vercel with a workflow that writes and reads a Neon record (see [Vercel verification](#vercel-verification-step-3)).
 - **Authentication:** Clerk, because the owner already uses it. Keep workspace and membership records in Neon, keyed by Clerk user IDs, so the application enforces its own permissions instead of relying only on Clerk.
@@ -101,7 +152,7 @@ The initial deliverable is a **filming brief with suggested lines**, not a word-
 - **Secrets:** stored in Bitwarden Secrets Manager (BWS).
 - **Schemas and services:** Zod defines every data schema. Effect handles everything else, including services, dependency injection, typed errors, configuration, retries, timeouts, and resource cleanup. Effect diagnostics come from [`@effect/tsgo`](https://github.com/Effect-TS/tsgo).
 
-### Decided on 2026-10-14
+#### Decided on 2026-10-14
 
 - **Pre-release features:** the owner accepted Nitro 3 beta and Workflow's `queue/v2beta` trigger, a Vercel preview feature, for production use.
 - **Clerk comes after step 3.** Step 3 proved the deployment path without sign-in. Clerk was wired up next, on 2026-10-14 (see [Authentication](#authentication)).
@@ -112,13 +163,13 @@ The initial deliverable is a **filming brief with suggested lines**, not a word-
 - **Region:** the Neon project is in AWS `us-east-1` (Washington, D.C.), matching Vercel's `iad1` function region. Keep the two in the same region.
 - **Neon branches:** production uses the Neon `main` branch. Each Vercel preview deployment gets its own branch, created by the Neon integration. Local development uses a long-lived `dev` branch. BWS holds only the `dev` URLs, and production's URLs live only in Vercel. Recommendation: once production holds real data, rebuild `dev` from a schema-only or anonymized branch instead of copying `main`.
 
-### Decided on 2026-10-15
+#### Decided on 2026-10-15
 
 - **Creative breakdown before the owner review.** The request to explain each reference's hook, format, and appeal changes the analysis contract and the prompt that step 7 builds. It is cheap to add now and costly after the Gemini integration, so it was added to the analysis (schema version 2) and the sample data before the click-through review (see [Creative breakdown](#creative-breakdown)).
 - **Sample data matches the real use case.** The sample reference is a fictional under-eye patches video, and the sample product is the Instant Lift Eye Gel. Its facts were copied from Beauty Co.'s Shopify data and product page on 2026-10-15. The sample product stays a fixture labeled as sample data, so the click-through works without anyone typing in a product first. Its must-say and must-avoid lines are proposals, not brand-approved rules. The price is left out because it would go stale. *Updated on 2026-10-16:* the lines that carry Kai's decisions have his approval; the others are still proposals (see [Decided on 2026-10-16](#decided-on-2026-10-16)).
 - **Performance numbers deferred.** Recording a reference's views, likes, or post date was considered and deferred. The request didn't ask for them, nothing would use them yet, and a count is unverified and changes over time. Revisit when step 7's prompt can use them (see [Still open](#still-open)).
 
-### Decided on 2026-10-16
+#### Decided on 2026-10-16
 
 Kai Morgan, who made the [original request](#the-original-request), answered the open questions about briefs in Slack. He already writes affiliate briefs with a Gemini Gem, and he shared its prompt, one brief he loved and one he rejected. The owner asked that Kai's answers be treated as final.
 
@@ -157,7 +208,7 @@ The owner made two decisions for step 6 the same day:
 - **Videos arrive as uploaded files only.** A reference's source link stays a recorded link that the app never fetches. Supporting TikTok or Instagram links would mean choosing platforms and a download method, and platforms generally don't offer an official way to download other people's videos.
 - **A labeled sample analysis stands in until Gemini.** Until step 7 connects Gemini, an analysis job on an uploaded video finishes by attaching a hand-written sample analysis, labeled as sample data. This lets the whole flow be clicked through, from upload to job to analysis to brief. It relaxes the step 5 rule that sample analyses never attach to the user's own references. Step 7 removed it on 2026-10-16 (see [Video analysis](#video-analysis-step-7)).
 
-### Decided on 2026-10-19
+#### Decided on 2026-10-19
 
 Kai clicked through the deployed app with the owner in a huddle and gave feedback on briefs. Afterwards he shared his layout template as a Google Doc ("Beauty Co. Eye Gel Creator Brief", the "Split-Face Reveal" brief). What Kai asked for:
 
@@ -173,13 +224,13 @@ The owner decided two things the same day:
 - **Product facts follow the 2026-10-19 template.** Where Kai's template differs from his corrections of 2026-10-16 (pea-sized versus a grain-of-rice amount, "Instant Eye Lift Gel" versus "Instant Lift Eye Gel", a TikTok Shop link versus Beauty Co.'s site, and "get it while in stock" versus no stock urgency), the template wins. Kai hasn't confirmed this reversal of his own corrections. Beauty Co.'s How to Use image still says a grain-of-rice amount, and its white-cast image says too much product causes residue. The code holds no product fact: generated briefs take every fact from the product version, so applying the template means editing the product in the app. The sample product and the hand-written sample brief keep the 2026-10-16 facts, because the sample fixtures' content stays fixed (see `AGENTS.md`).
 - **All of it at once.** Layout, editing, copying and Gemini generation were built in parallel in one change, rather than the layout first.
 
-On 2026-10-20 the owner accepted the agent's recommendations for the gaps left after that change: add **Generate again with AI** as a new version of the same brief, embed the copied filming-guide image instead of linking it, refuse to copy old-layout briefs, make the must-say and must-avoid flags match words rather than whole sentences, limit the chosen angle to the product's own, and run independent database tests concurrently. [Briefs in Kai's layout](#briefs-in-kevins-layout-step-8) describes each.
+On 2026-10-20 the owner accepted the agent's recommendations for the gaps left after that change: add **Generate again with AI** as a new version of the same brief, embed the copied filming-guide image instead of linking it, refuse to copy old-layout briefs, make the must-say and must-avoid flags match words rather than whole sentences, limit the chosen angle to the product's own, and run independent database tests concurrently. [Briefs in Kai's layout](#briefs-in-kais-layout-step-8) describes each.
 
 Also on 2026-10-20, the owner decided to hide each reference scene's on-screen text from the app: the analysis page and the brief editor's **Original reference** column no longer show it. The analysis still extracts and stores it, so the decision can be reversed without analyzing videos again.
 
 Generating the Google Doc itself still waits for access to Beauty Co.'s Google Workspace (see [Pending access](#pending-access)).
 
-### Decided on 2026-10-20
+#### Decided on 2026-10-20
 
 Kai shared a new template as a Google Doc, the "Fifth Round" price-guess brief, and asked whether generated briefs could look like it. Asked about its differences, he decided:
 
@@ -189,9 +240,9 @@ Kai shared a new template as a Google Doc, the "Fifth Round" price-guess brief, 
 - **The offer is typed per brief,** such as "67% off". The template also says "free shipping" and gives no age callout in its first 3 seconds; he hasn't said whether checks 4 and 6 of [Decided on 2026-10-16](#decided-on-2026-10-16) still hold otherwise.
 - **The filming guide is section 3,** not 5.
 
-The agent derived the rest of the layout from the template, without Kai reviewing each point: the title line `<product> — '<concept>' <video type>`, an `EXAMPLE LINK:` line with the reference's link, the overview reduced to product, concept, angle, pre-filming setup and deliverables, the section 2 heading `Script Option: <concept> (<summary>)` with a sentence saying the lines are suggestions, the column title *Guided Talking Points (Deliver in Natural Voice)*, hook options listed inside Beat 1, and no separate call-to-action heading. [Briefs in Kai's layout](#briefs-in-kevins-layout-step-8) describes how the app implements it.
+The agent derived the rest of the layout from the template, without Kai reviewing each point: the title line `<product> — '<concept>' <video type>`, an `EXAMPLE LINK:` line with the reference's link, the overview reduced to product, concept, angle, pre-filming setup and deliverables, the section 2 heading `Script Option: <concept> (<summary>)` with a sentence saying the lines are suggestions, the column title *Guided Talking Points (Deliver in Natural Voice)*, hook options listed inside Beat 1, and no separate call-to-action heading. [Briefs in Kai's layout](#briefs-in-kais-layout-step-8) describes how the app implements it.
 
-### Pending access
+#### Pending access
 
 As of 2026-10-16:
 
@@ -201,14 +252,13 @@ As of 2026-10-16:
   - The Clerk development instance's `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`, in the same BWS project and in Vercel for Production and Preview (see [Decided on 2026-10-14](#decided-on-2026-10-14)).
   - The same instance's JWT public key as `CLERK_JWT_KEY`, in Vercel for Production and Preview. After the production redeploy, a signed-out request to `/` redirected to `/sign-in` rather than returning the generic 500 that a malformed key causes, and the owner signed out and back in. Local development doesn't need it (see [Authentication](#authentication)).
   - The Vercel project `video-to-affiliate`, linked to the GitLab repository, with system environment variables enabled, function region `iad1`, and Workflows available.
-  - A `VERCEL_READ_ONLY_TOKEN` in BWS for the `vercel-read-only` CLI.
   - A Gemini API key as `GEMINI_API_KEY`, in BWS and in Vercel for Production and Preview. It is on the free tier for now. Google may use free-tier inputs to improve its products; the owner accepted those terms on 2026-10-14. Gemini 4 Argon (`gemini-4-argon`) needs a paid key.
-  - A Vercel Blob store, `video-to-affiliate-blob`, created by the owner on 2026-10-16. It is in region `iad1` with private access, uses the default `BLOB` variable prefix, and has no read-write token variable. On 2026-10-16, `vercel-read-only env` listed `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY` for Production and Preview, and no Blob variable for Development. Vercel's Blob documentation ("Connecting a store to your projects", "OIDC access by default") says connected projects authenticate with short-lived OIDC tokens, which the SDK reads itself. It also says `BLOB_WEBHOOK_PUBLIC_KEY` is a public value, not a secret. Local development has no Blob access, so `pnpm dev` shows that uploads aren't configured (see [Uploads and analysis jobs](#uploads-and-analysis-jobs-step-6)).
+  - A Vercel Blob store, `video-to-affiliate-blob`, created by the owner on 2026-10-16. It is in region `iad1` with private access, uses the default `BLOB` variable prefix, and has no read-write token variable. On 2026-10-16, Vercel's environment variable listing showed `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY` for Production and Preview, and no Blob variable for Development. Vercel's Blob documentation ("Connecting a store to your projects", "OIDC access by default") says connected projects authenticate with short-lived OIDC tokens, which the SDK reads itself. It also says `BLOB_WEBHOOK_PUBLIC_KEY` is a public value, not a secret. Local development has no Blob access, so `pnpm dev` shows that uploads aren't configured (see [Uploads and analysis jobs](#uploads-and-analysis-jobs-step-6)).
 - **Later milestones:** billing on the Gemini key, Vercel Sandbox access, and, for step 9, access to Beauty Co.'s Google Workspace so the app can create Google Docs (see [Decided on 2026-10-16](#decided-on-2026-10-16)).
 
 Until the remaining access arrives, scaffolding, schemas, and fixture-based work can go ahead. Update this section as access becomes available.
 
-### Recommended implementation defaults from the discussion
+#### Recommended implementation defaults from the discussion
 
 These are sensible starting points, not separate explicit owner commitments:
 
@@ -221,7 +271,7 @@ These are sensible starting points, not separate explicit owner commitments:
 - Use clearly labeled sample products for development.
 - Offer a close-reference adaptation first; add alternative hooks or broader creative variations after the core flow works.
 
-### Still open
+#### Still open
 
 - Product name, branding, and visual identity of the application.
 - Real reference videos to test with, ideally eye-care videos chosen by the requester, and the products after the eye gel.
@@ -231,7 +281,7 @@ These are sensible starting points, not separate explicit owner commitments:
 
 Make ordinary implementation decisions using this document. Ask for missing access or a consequential business decision when needed.
 
-## 4. Agreed technology stack
+### 4. Agreed technology stack
 
 | Technology | Intended responsibility | Implementation direction |
 | --- | --- | --- |
@@ -246,7 +296,7 @@ Make ordinary implementation decisions using this document. Ask for missing acce
 | Vercel Blob | Durable file storage | Store original videos, product images, derived screenshots/clips, and exported documents. Use private storage for workspace assets. |
 | Vercel | Application deployment | Host the React Router application and its server endpoints alongside the selected Vercel services. |
 
-### What “latest” means for implementation
+#### What “latest” means for implementation
 
 - Resolve the current stable package releases from official documentation and package registries at implementation time.
 - Check peer dependencies, supported Node.js runtimes, and framework/plugin compatibility together.
@@ -257,7 +307,7 @@ Make ordinary implementation decisions using this document. Ask for missing acce
 - Do not treat version numbers mentioned earlier in conversation as a tested compatibility matrix. No integrated build has validated them.
 - Verify a minimal deployed React Router → Workflow → Neon operation before investing heavily in the full pipeline.
 
-### Selected versions (verified 2026-10-13)
+#### Selected versions (verified 2026-10-13)
 
 Step 2 of [Implementation order](#11-implementation-order) resolved and pinned these exact versions in `package.json` and `pnpm-lock.yaml`; Oxlint and, on 2026-10-14, Biome were added afterwards. They install together on Node 24 with pnpm 12.11.2 without peer-dependency conflicts. The framework, workflow, Effect, and Zod packages are also exercised by type-checking, tests, builds, and a local workflow run. Step 3 put the database packages to use: migrations, the workflow, and `pnpm test:db` all run against a real Neon branch. Clerk protects every route since 2026-10-14.
 
@@ -291,7 +341,7 @@ These choices differ from what the stack list alone would suggest:
 - **Gemini uses no SDK.** Step 7 calls Gemini's REST API with `fetch` instead of installing `@google/genai`. On 2026-10-16, the SDK's `files.upload` in 2.28.0 accepted only a file path or an in-memory `Blob`, per its type definitions, so a 500 MB upload would have to be buffered or written to disk first. The REST resumable upload takes the video in chunks straight from Blob's stream (see [Video analysis](#video-analysis-step-7)).
 - **Sandbox** belongs to a later milestone, so it is not installed yet. Its version was current on 2026-10-13; recheck it before installing: `@vercel/sandbox` 3.8.0.
 
-### Development commands
+#### Development commands
 
 | Command | Purpose |
 | --- | --- |
@@ -308,14 +358,13 @@ These choices differ from what the stack list alone would suggest:
 | `pnpm db:migrate` | Apply pending migrations to the database in `DATABASE_URL_UNPOOLED`. |
 | `pnpm test:db:local` | Run the database tests in `tests/db/` against a throwaway local PostgreSQL 18 server in Docker: it starts the server, runs `pnpm db:migrate` and `pnpm test:db`, and removes the server. It needs Docker but no secrets, and takes about 3 seconds. Extra arguments go to Vitest, for example `pnpm test:db:local -t "claims"`. See [Git hooks and verification](#git-hooks-and-verification). |
 | `pnpm test:db` | Run the database tests in `tests/db/` against `DATABASE_URL`. Run `pnpm db:migrate` first. `pnpm test` excludes these tests and needs no database. |
-| `pnpm smoke:gemini <video>` | Analyze a local video file with the real Gemini API through the same adapter, parser and checks as the workflow, then delete the Gemini file. It prints the file's state, one summary line (scene count, roles, hook type, duration, elapsed time, token usage and status) and the cleanup result, never the analysis itself. It needs `GEMINI_API_KEY`, so run it through a `bws-secret-run` wrapper. Each run uses the key's daily quota; no hook or `pnpm verify` runs it. |
-| `pnpm smoke:brief` | Generate a brief for the sample analysis and the sample product with the real Gemini API, through the same adapter, parser and checks as the `generate_brief` workflow. It prints only a summary (beat count, review flags, token usage, status and elapsed time), never the brief. Run it through a `bws-secret-run` wrapper for `GEMINI_API_KEY`; each run uses the daily quota. |
+| `pnpm smoke:gemini <video>` | Analyze a local video file with the real Gemini API through the same adapter, parser and checks as the workflow, then delete the Gemini file. It prints the file's state, one summary line (scene count, roles, hook type, duration, elapsed time, token usage and status) and the cleanup result, never the analysis itself. It needs `GEMINI_API_KEY`, so run it with `bws run`. Each run uses the key's daily quota; no hook or `pnpm verify` runs it. |
+| `pnpm smoke:brief` | Generate a brief for the sample analysis and the sample product with the real Gemini API, through the same adapter, parser and checks as the `generate_brief` workflow. It prints only a summary (beat count, review flags, token usage, status and elapsed time), never the brief. Run it with `bws run` for `GEMINI_API_KEY`; each run uses the daily quota. |
 | `pnpm repos [names]` | Shallow-clone the upstream repositories of key libraries into the gitignored `repos/` directory, at the tags matching `package.json`, as read-only reference for coding agents. Rerun after changing those versions. `AGENTS.md` explains when to use it. |
 
 Commands that need the database or Clerk get the `dev` branch's URLs and the Clerk development keys from BWS:
 
 ```sh
-set -a; . ~/.config/bws/project.env; set +a
 bws run -- pnpm db:migrate
 bws run -- pnpm dev
 ```
@@ -331,7 +380,7 @@ Once the run completes, the page also reads the row directly in its loader. That
 
 Invalid input and missing database configuration fail the workflow permanently (Workflow's `FatalError`). Workflow retries database query errors, and it also retries the read-back step when the row is not there yet. The root route has an error page that never shows error details. `ping_records` exists only to prove the deployment path. Step 4 kept it so migrations stay backward compatible; remove the table, the workflow, and the `/ping` demo in a later deployment.
 
-### Git hooks and verification
+#### Git hooks and verification
 
 The project has no CI, by the owner's choice. Instead, the Git hooks in `.githooks/` run the checks CI would run, at commit and push time, so the agent that made a change fixes what fails while it still has the context. `pnpm install` points Git at the hooks by setting `core.hooksPath` in the `prepare` script. Every worktree of a clone shares that setting, so new worktrees run the hooks too. Until `pnpm install --frozen-lockfile` has run in a worktree, its hooks fail rather than being skipped. Don't bypass them with `--no-verify`.
 
@@ -365,19 +414,18 @@ The project has no CI, by the owner's choice. Instead, the Git hooks in `.githoo
   - Time limits: 10 minutes for a first-time image pull, 60 seconds each to start the container and for it to accept connections, and 2 minutes each for `pnpm db:migrate` and `pnpm test:db`.
 - **Neon database tests run before merging, not in the hooks.** Hooks never receive secrets, and only Neon has the pooled (PgBouncer) connection string and the hosted Postgres build.
   - `pnpm verify --merged-with origin/main` adds a `database` check when the merge changes database code. That means anything under `app/db/`, `app/domain/`, `drizzle/`, or `tests/db/`, or any of `tests/domain-fixtures.ts`, `scripts/migrate.ts`, `scripts/database-url.ts`, `scripts/verify-database.ts`, `vitest.db.config.ts`, `drizzle.config.ts`, `package.json`, and `pnpm-lock.yaml`. `pnpm verify --database` forces the check in any mode.
-  - The check needs `DATABASE_URL` and `DATABASE_URL_UNPOOLED` from BWS, so agents run it through `bws-secret-run` (see `AGENTS.md`). Without them it fails and explains how.
+  - The check needs `DATABASE_URL` and `DATABASE_URL_UNPOOLED` from BWS, so run it with BWS-injected secrets (see `AGENTS.md`). Without them it fails and explains how.
   - It refuses any endpoint other than the `dev` branch's (`ep-example-aaaa1111`) before connecting. It creates a throwaway database named `verify_<epoch ms>_<random>` on that branch and runs `pnpm db:migrate` and `pnpm test:db` against it, with a five-minute limit each. It drops the database afterwards, including after a failure or an interruption, and also drops any of its own databases that are more than an hour old. A run takes about three minutes (169 seconds on 2026-10-15; on 2026-10-20 the whole step took 183 seconds, down from 245 the day before, after independent tests in each file started running concurrently), most of it `pnpm test:db`. The test files run in parallel to stay under the five-minute limit. Keep new database tests cheap to set up, and split a file further when its run time grows; raise the limit only deliberately.
   - Every other check runs with secrets removed from its environment, and all output has the BWS database URLs, hosts, user names, and passwords redacted. The local check's loopback URL isn't added to that list, because redacting `127.0.0.1` and `postgres` would garble the build's output; only its random password is removed from its output.
   - `pre-push` prints a `NOTE` line as a reminder when a push changes database code. The note never blocks the push.
 - **Direct pushes to `main`:** all changes go through merge requests. `ALLOW_PUSH_TO_MAIN=1 git push` overrides the refusal, including for deleting the branch. Use it only when the owner asks for a direct push.
-- **Claude Code guards:** `.claude/settings.json` runs two guards before every Bash command Claude Code runs in this project.
-  - The machine's `~/.claude/hooks/git-guard.mjs`, installed by machine-bootstrap, stops commits on `main`, pushes to `main`, and `--no-verify` on `git commit` and `git push`. On a machine without it, Claude Code reports a hook error and runs the command anyway.
-  - The project's `.claude/hooks/hook-bypass-guard.ts` needs no dependencies. It looks for common direct attempts to skip the hooks: `--no-verify` and its abbreviations, `git commit -n`, changes to `core.hooksPath`, and mentions of `ALLOW_PUSH_TO_MAIN`, including inside `bash -c` strings and `$(...)`. `tests/hook-bypass-guard.test.ts` records exactly which commands it blocks and allows.
-  - Both guards are backstops, not a security boundary: they catch common forms, not every form. Git aliases, abbreviations of other Git options, Git's `git-<command>` programs, commands assembled from variables, and scripts written to disk can get past them. They also over-block. A command that merely mentions a guarded flag, such as a commit message passed with `-m`, is refused, and so can be a harmless command chained with one that matches. Write such a message to a file and commit with `git commit -F <file>`.
-  - The Git hooks remain the gate, and the rule never to bypass them applies whether or not a guard notices. A direct push to `main` that the owner asks for has to come from the owner's own terminal: `git-guard` refuses pushes to `main`, and the project guard refuses `ALLOW_PUSH_TO_MAIN`.
+- **Claude Code guard:** `.claude/settings.json` runs the project's `.claude/hooks/hook-bypass-guard.ts` before every Bash command Claude Code runs here. It needs no dependencies. It blocks common direct attempts to skip the hooks: `--no-verify` and its abbreviations, `git commit -n`, changes to `core.hooksPath`, and mentions of `ALLOW_PUSH_TO_MAIN`, including inside `bash -c` strings and `$(...)`. `tests/hook-bypass-guard.test.ts` records exactly which commands it blocks and allows.
+  - It is a backstop, not a security boundary. Git aliases, other option abbreviations, `git-<command>` programs, commands built from variables, and scripts on disk can get past it.
+  - It also over-blocks: a command that merely mentions a guarded flag, such as a commit message passed with `-m`, is refused. Write the message to a file and commit with `git commit -F <file>`.
+  - The Git hooks remain the gate, and the rule never to bypass them applies whether or not the guard notices. A direct push to `main` that the owner asks for has to come from the owner's own terminal.
 - **`optimisticRepeatInstall: false`** in `pnpm-workspace.yaml` makes every `pnpm install` run `prepare` again, which re-applies `core.hooksPath` and the TypeScript patch. An install with nothing to change still takes about 0.4 seconds.
 
-### Database and migrations
+#### Database and migrations
 
 - **Connection strings:** the app connects through `DATABASE_URL`, Neon's pooled connection string. It uses `pg` and Drizzle and attaches the pool to Vercel's function lifecycle with `attachDatabasePool`. Migrations use `DATABASE_URL_UNPOOLED`, the direct connection, because they need a session.
 - **Changing the schema:** edit `app/db/schema.ts`, run `pnpm db:generate`, and commit the files it writes to `drizzle/`.
@@ -387,7 +435,7 @@ The project has no CI, by the owner's choice. Instead, the Git hooks in `.githoo
 - **Database tests:** `tests/db/` tests the real domain services against PostgreSQL 18, locally on every push and on Neon before merging: constraints, cross-workspace references, version conflicts, idempotency, the job lifecycle and its run-ID fencing, archiving, share links, rollback of failed transactions, and the reads that return each item with its current version. The tests are split by area into files that run in parallel, at most three at a time, because one file run serially took more than the five-minute limit on Neon. Inside a file, tests that own all their data run concurrently, up to five at a time, the file's pool size; tests of locks, races, ordering and run-ID fencing stay serial. Each test creates its own workspaces and deletes them in `finally`, so the files can share one database. Each domain test file has one connection pool and imports the shared setup from `tests/db/support.ts`, because a pool per test was too slow on Neon. `ping.test.ts` opens its own client. Tests never modify the `default` workspace. Unit tests cover contracts, timing checks, and the record schemas' read rules (`tests/domain-records.test.ts`); `tests/domain-test-layer.ts` is an in-memory stand-in for route tests, not a test subject.
 - **Check where preview builds migrate.** The project-level Preview `DATABASE_URL` points at production. The Neon integration replaces it with the preview branch's URL for each preview deployment. If that ever fails, a preview build would migrate production. The endpoint ID in a preview build log must differ from the one in production build logs.
 
-### Workspaces and data model
+#### Workspaces and data model
 
 Step 4 added these tables (`app/db/schema.ts`) and their Zod contracts (`app/domain/contracts.ts`, `app/domain/records.ts`):
 
@@ -429,7 +477,7 @@ Step 4 added these tables (`app/db/schema.ts`) and their Zod contracts (`app/dom
 
 **Checks beyond shape.** Analysis scenes must be in order, must not overlap, and must fit within the video's duration, and so must transcript segments. Every scene a "why it works" reason cites must exist in the analysis. Both checks run in the shared write helper behind `References.appendAnalysisVersion` and `Jobs.completeAnalysis`, so a direct save and a workflow's result are held to the same rules. Brief scenes must reference existing source scenes, and cited claims must exist in the product version. Checking whether a script can be spoken in its target time is planned for step 8.
 
-### Creative breakdown
+#### Creative breakdown
 
 Added on 2026-10-15 to answer the [original request](#the-original-request)'s 3:30 PM message, which asks why a video is successful, what kind of hook it uses, and what format it is in. It is part of the analysis, so it works before a product is chosen.
 
@@ -444,24 +492,24 @@ Added on 2026-10-15 to answer the [original request](#the-original-request)'s 3:
   - Production styles: talking head, voiceover over b-roll, hands only, text on screen, green screen, acted skit, other.
 
   Format and production style are separate lists because they vary independently: a get-ready-with-me video can be a talking head or a voiceover.
-- **Versions.** New analyses must use schema version 2; every write path refuses version 1 content. Analyses already stored as version 1 still read. Their scenes have no role and they have no creative breakdown, so the page says it was "Recorded before the creative breakdown existed". The version 1 schema is kept for reading, not extended. `AnalysisContentV2` is the write type and `AnalysisContent` the read type, in which `creative` and each scene's `role` may be null. Products and briefs moved to schema version 2 on 2026-10-19 (see [Briefs in Kai's layout](#briefs-in-kevins-layout-step-8)). No migration was needed: content is stored as JSON.
+- **Versions.** New analyses must use schema version 2; every write path refuses version 1 content. Analyses already stored as version 1 still read. Their scenes have no role and they have no creative breakdown, so the page says it was "Recorded before the creative breakdown existed". The version 1 schema is kept for reading, not extended. `AnalysisContentV2` is the write type and `AnalysisContent` the read type, in which `creative` and each scene's `role` may be null. Products and briefs moved to schema version 2 on 2026-10-19 (see [Briefs in Kai's layout](#briefs-in-kais-layout-step-8)). No migration was needed: content is stored as JSON.
 - **Interpretation, not measurement.** The page labels "Why it likely works" as interpretation, not measured. Neither the sample data nor a model can know how a video performed; see [AI behavior](#9-ai-behavior-and-quality-expectations).
 - **On the brief.** A brief page shows "Reference creative this brief follows", taken from the analysis version the brief pins. The brief's own content doesn't store it, so a shared brief won't show it until step 8 or 9 decides whether affiliates should see it. Neither of Kai's example briefs shows the reference to affiliates.
 
-### Interface and sample data (step 5)
+#### Interface and sample data (step 5)
 
 Step 5 added the screens for the whole flow, with hand-written sample data. Step 6 added video uploads and analysis jobs (see [Uploads and analysis jobs](#uploads-and-analysis-jobs-step-6)), and step 7 analyzes uploaded videos with Gemini (see [Video analysis](#video-analysis-step-7)). Adaptation still produces sample briefs until step 8. The navigation bar links the home page, References, Products, and Briefs, and holds Clerk's user menu.
 
 - **References** (`/references`, `/references/:id`): a reference is analyzed on its own, without a product. **Add sample reference** creates a reference titled "Sample: under-eye patches reference" together with a sample analysis: a fictional 31-second, talking-head, problem-and-solution video for unnamed under-eye patches, with its [creative breakdown](#creative-breakdown). A reference the user adds saves a title and an optional `http` or `https` source link, and its video, up to 3 minutes long, is uploaded on its page and analyzed by Gemini (see [Video analysis](#video-analysis-step-7)). A reference uploaded while step 6's stand-in was live keeps that stand-in, with a notice that it doesn't describe the video and that adding the reference again analyzes it. The analysis view starts with the creative breakdown (hook, format, the scenes' roles in order, and why it likely works, with links to the cited scenes). It then keeps spoken dialogue, visual description, framing, action, and editing notes in separate fields, shows each scene's role, labels interpretation as interpretation, and flags uncertain scenes. *Changed on 2026-10-20:* it no longer shows the on-screen text that the analysis records for each scene (see [Decided on 2026-10-19](#decided-on-2026-10-19)).
-- **Products** (`/products`, `/products/new`, `/products/:id`): profiles are entered and edited by hand. **Add sample product** creates the Instant Lift Eye Gel, with facts copied from Beauty Co.'s product page and FAQ on 2026-10-15 and updated to Kai's decisions on 2026-10-16 (see [Decided on 2026-10-16](#decided-on-2026-10-16)). Each claim from the page keeps its wording and qualifiers, such as "in as little as 5 minutes" and "with continued use", and cites its source. Two claims, the 11 lines between the brows and hooded lids, aren't on the page. Kai approved covering those areas, but not the claims' wording, which is a draft he hasn't reviewed; their source says so. The audience is women 45 to 65, and the call to action points to Beauty Co.'s site. The must-say and must-avoid lines that carry Kai's decisions have his approval: say your age in the first 3 seconds, use a grain-of-rice amount, stay expressionless for the full 5 minutes, and avoid tiredness framing, physical or structural claims, sales and urgency, and smiling in shots of the face. The other lines, "Results may vary" and avoiding permanent results, medical claims, a thick layer, and filters, came from Beauty Co.'s product page on 2026-10-15 and are still proposals he hasn't reviewed. It is still labeled sample data. A sample product saved before 2026-10-16 keeps its old content, because versions never change; add the sample product again to get the current one. Since 2026-10-19 a product also lists its brief angles, one per line as `name | description`, and a generated brief picks one of them (see [Briefs in Kai's layout](#briefs-in-kevins-layout-step-8)). **Add sample product** now adds Kai's four angles from his Gem prompt: needle-free or med-spa, concealer and canvas prep, "only hydrates", and physical contrast or aging milestone. A sample product saved earlier reads back with no angles and is still recognized as the sample product. List fields take one item per line. Claims take one per line as `claim text | optional source` and get the IDs `claim-1`, `claim-2`, … in each saved version; briefs pin the exact product version, so renumbering never breaks one. A product URL must be `http` or `https` and is shown as a source reference, not as imported content. Each save appends a version, and an edited sample product stays labeled as sample data. If someone else saved first, the form keeps the input and asks for a reload. Product images wait for uploads.
-- **Briefs** (`/briefs`, `/briefs/new`, `/briefs/:id`): pick a saved analysis and a product's current version to create a brief. *Changed on 2026-10-19:* Gemini now writes the brief for every pair except the sample pair, briefs use Kai's layout, and they can be edited and copied; [Briefs in Kai's layout](#briefs-in-kevins-layout-step-8) describes the current behavior, and the rest of this item describes step 5. The sample reference with the unedited sample product gets a hand-written brief that shows what an adaptation should look like and passes Kai's nine checks. Its concept names the angle, concealer and canvas prep, and why it fits the reference. It keeps the reference's audience-callout hook and same-light before-and-after, but the creator says their age instead of the reference's tired-morning line. It turns the patches' ten-minute wait into the gel's five-minute dry time, and follows the gel's directions. Where the reference used patches *instead of* concealer, the gel goes on *before* makeup, as Beauty Co. directs. The demo starts from clean, dry skin with the concealer wiped off. Each scene gives directions and at most one short example line, one scene has no line, and no scene suggests on-screen text. Every shot of the face keeps it neutral. The result scene cites the under-eye bags claim and the 5-minute lifting claim, not the continued-use ones, and tells the creator to say that results may vary. Any other pair, including an edited sample or a sample product saved before 2026-10-16, gets a deterministic template built from the product's own facts. Its concept says it doesn't follow the product's brief rules; step 8 replaces it. The template follows each source scene's role, falling back to scene order for version 1 analyses, and doesn't copy the reference's framing or editing notes, which can describe the reference's product. Both cite only the product's claims and never invent one. The match compares content structurally, because `jsonb` doesn't keep key order. The brief page shows the reference creative it follows, then each original scene beside its adapted scene, followed by the call to action, offer, and shot and prop checklist. Each adapted scene lists its directions first, then its example line, labeled as optional and in the creator's own words. A scene without a line, or without on-screen text, leaves that row out. It also shows provenance: the analysis and product versions the brief used, with each one's origin. Briefs are read-only for now.
+- **Products** (`/products`, `/products/new`, `/products/:id`): profiles are entered and edited by hand. **Add sample product** creates the Instant Lift Eye Gel, with facts copied from Beauty Co.'s product page and FAQ on 2026-10-15 and updated to Kai's decisions on 2026-10-16 (see [Decided on 2026-10-16](#decided-on-2026-10-16)). Each claim from the page keeps its wording and qualifiers, such as "in as little as 5 minutes" and "with continued use", and cites its source. Two claims, the 11 lines between the brows and hooded lids, aren't on the page. Kai approved covering those areas, but not the claims' wording, which is a draft he hasn't reviewed; their source says so. The audience is women 45 to 65, and the call to action points to Beauty Co.'s site. The must-say and must-avoid lines that carry Kai's decisions have his approval: say your age in the first 3 seconds, use a grain-of-rice amount, stay expressionless for the full 5 minutes, and avoid tiredness framing, physical or structural claims, sales and urgency, and smiling in shots of the face. The other lines, "Results may vary" and avoiding permanent results, medical claims, a thick layer, and filters, came from Beauty Co.'s product page on 2026-10-15 and are still proposals he hasn't reviewed. It is still labeled sample data. A sample product saved before 2026-10-16 keeps its old content, because versions never change; add the sample product again to get the current one. Since 2026-10-19 a product also lists its brief angles, one per line as `name | description`, and a generated brief picks one of them (see [Briefs in Kai's layout](#briefs-in-kais-layout-step-8)). **Add sample product** now adds Kai's four angles from his Gem prompt: needle-free or med-spa, concealer and canvas prep, "only hydrates", and physical contrast or aging milestone. A sample product saved earlier reads back with no angles and is still recognized as the sample product. List fields take one item per line. Claims take one per line as `claim text | optional source` and get the IDs `claim-1`, `claim-2`, … in each saved version; briefs pin the exact product version, so renumbering never breaks one. A product URL must be `http` or `https` and is shown as a source reference, not as imported content. Each save appends a version, and an edited sample product stays labeled as sample data. If someone else saved first, the form keeps the input and asks for a reload. Product images wait for uploads.
+- **Briefs** (`/briefs`, `/briefs/new`, `/briefs/:id`): pick a saved analysis and a product's current version to create a brief. *Changed on 2026-10-19:* Gemini now writes the brief for every pair except the sample pair, briefs use Kai's layout, and they can be edited and copied; [Briefs in Kai's layout](#briefs-in-kais-layout-step-8) describes the current behavior, and the rest of this item describes step 5. The sample reference with the unedited sample product gets a hand-written brief that shows what an adaptation should look like and passes Kai's nine checks. Its concept names the angle, concealer and canvas prep, and why it fits the reference. It keeps the reference's audience-callout hook and same-light before-and-after, but the creator says their age instead of the reference's tired-morning line. It turns the patches' ten-minute wait into the gel's five-minute dry time, and follows the gel's directions. Where the reference used patches *instead of* concealer, the gel goes on *before* makeup, as Beauty Co. directs. The demo starts from clean, dry skin with the concealer wiped off. Each scene gives directions and at most one short example line, one scene has no line, and no scene suggests on-screen text. Every shot of the face keeps it neutral. The result scene cites the under-eye bags claim and the 5-minute lifting claim, not the continued-use ones, and tells the creator to say that results may vary. Any other pair, including an edited sample or a sample product saved before 2026-10-16, gets a deterministic template built from the product's own facts. Its concept says it doesn't follow the product's brief rules; step 8 replaces it. The template follows each source scene's role, falling back to scene order for version 1 analyses, and doesn't copy the reference's framing or editing notes, which can describe the reference's product. Both cite only the product's claims and never invent one. The match compares content structurally, because `jsonb` doesn't keep key order. The brief page shows the reference creative it follows, then each original scene beside its adapted scene, followed by the call to action, offer, and shot and prop checklist. Each adapted scene lists its directions first, then its example line, labeled as optional and in the creator's own words. A scene without a line, or without on-screen text, leaves that row out. It also shows provenance: the analysis and product versions the brief used, with each one's origin. Briefs are read-only for now.
 - **Long lists.** References, Products, and Briefs show 50 items per page, with **Show older** and **Back to newest** links. Briefs are ordered by their last change, so a brief that gets a new version moves back to the first page; when that happens between page loads, the next page can repeat or skip briefs. A page link that names an unknown item returns 404. The new-brief page offers the 100 most recently saved analyses, newest first, and the 100 most recent products; a link from a reference or product page preselects that item even when it is older.
 - **Labels come from the database.** Every version with origin `fixture` shows "Sample data — hand-written for development, not AI output", and lists mark it with a **Sample** badge. A brief's notice also says whether its analysis and product are sample data. User-entered products carry no sample label. Every origin has one label ("Sample data", "User-entered", "User-edited" or "AI output"), used wherever an origin is shown, including the analysis and product choices on the new-brief page.
 - **Errors.** A missing record, or one in another workspace, returns 404. Invalid input returns 400 with field messages where a form is involved. A form that contains a file returns 400: the app's forms carry only text. A version conflict returns 409. Database failures return a generic 503 and log only the error type.
 
 Deferred to later steps: real analysis (7, done), analysis correction, brief generation, editing and revisions (8, done on 2026-10-19), delivery as Google Doc links (9; copying into a Doc works since 2026-10-19), plus archiving, reanalysis, and product images.
 
-### Uploads and analysis jobs (step 6)
+#### Uploads and analysis jobs (step 6)
 
 Step 6 connected video uploads to the private Vercel Blob store and runs each analysis as a job in a Vercel Workflow. Until step 7 connected Gemini, the job attached a labeled sample analysis (see [Decided on 2026-10-16](#decided-on-2026-10-16)); [Video analysis](#video-analysis-step-7) describes what the job does now.
 
@@ -500,7 +548,7 @@ Step 6 connected video uploads to the private Vercel Blob store and runs each an
   - **Timeouts:** each Blob call times out after 3 seconds.
   - **Local development:** it has no Blob variables, so `pnpm dev` can't upload. Local uploads are a recorded follow-up. A store of their own would keep development files out of the production store.
 
-### Video analysis (step 7)
+#### Video analysis (step 7)
 
 Step 7 replaced the stand-in with a real Gemini analysis of the uploaded video. The job stores it as an `ai` analysis version (schema version 2) with its model ID, prompt version and settings, through `Jobs.completeAnalysis` as before. The analysis page labels it AI output and asks the reader to check it against the video before using it in a brief.
 
@@ -527,7 +575,7 @@ Step 7 replaced the stand-in with a real Gemini analysis of the uploaded video. 
   - **Logs:** the workflow logs only error tags, HTTP statuses and Zod issue paths; `pnpm smoke:gemini` also prints the interaction's status, finish reason and token counts. Neither prints the video, the prompt, the model's output or the key.
 - **What was checked live.** On 2026-10-16, `pnpm smoke:gemini` ran against the real API with generated test clips of 12 seconds to 3 minutes: the chunked upload, the reported duration, background interactions with the bounded integer schema, and deleting the file. A separate one-off probe that day queried an open upload session's offset. Each run that reached the model passed validation in 20 to 71 seconds. The free tier's daily quota ran out after about 15 runs that day. No run has yet sent a video from the private Blob store to Gemini; unit tests cover that path with a mocked Blob and Gemini.
 
-### Briefs in Kai's layout (step 8)
+#### Briefs in Kai's layout (step 8)
 
 Built on 2026-10-19 from Kai's feedback and template (see [Decided on 2026-10-19](#decided-on-2026-10-19)), and moved to his "Fifth Round" template on 2026-10-20 (layout version 3, see [Decided on 2026-10-20](#decided-on-2026-10-20)). Step 8's generation and editing are done. Kai's nine checks are covered only in part, as **Checks** below describes.
 
@@ -558,7 +606,7 @@ Built on 2026-10-19 from Kai's feedback and template (see [Decided on 2026-10-19
 
   Both are still word matches, so they miss paraphrases and can flag a must-avoid word used in an allowed instruction. Kai's nine checks aren't encoded as word lists; banned words and required facts belong in the product's must-avoid and must-say lines. Only the hand-written sample brief is tested against them (`tests/eye-gel-brief-rules.test.ts`). A provider block fails the job with `BRIEF_BLOCKED`, which can't be retried; quota and configuration errors are retryable, as for analyses.
 
-### Authentication
+#### Authentication
 
 Clerk protects the whole app. Every route requires a signed-in user except `/sign-in` and `/sign-up`, which render Clerk's own forms.
 
@@ -575,7 +623,7 @@ Clerk protects the whole app. Every route requires a signed-in user except `/sig
 
 Verified locally on 2026-10-14 with the development keys: `/sign-up` without an invitation shows Clerk's "Access restricted" page, signed-out page loads and form posts redirect to `/sign-in`, an unsafe `redirect_url` is replaced, a signed-in user ran the `ping` workflow end to end, signing out from the user menu returned to the sign-in form, and a Google account without an invitation was refused with "New sign-ups are currently restricted."
 
-### Vercel verification (step 3)
+#### Vercel verification (step 3)
 
 Step 3 checked these points on real Vercel deployments, using the build logs of the first production deployment and of the step 3 preview deployments:
 
@@ -590,7 +638,7 @@ Step 3 checked these points on real Vercel deployments, using the build logs of 
 
 Do not silently replace the selected stack with Next.js, Supabase, or Trigger.dev. If an actual compatibility blocker appears, show the failing integration and propose the smallest adjustment.
 
-### Supporting tools that are not yet agreed requirements
+#### Supporting tools that are not yet agreed requirements
 
 - **FFmpeg and FFprobe:** recommended for metadata inspection, screenshots, clipping, and media conversion inside Sandbox.
 - **Authentication:** Clerk was selected on 2026-10-13 (see [Decided on 2026-10-13](#decided-on-2026-10-13)). Neon Auth and Better Auth were considered earlier.
@@ -598,9 +646,9 @@ Do not silently replace the selected stack with Next.js, Supabase, or Trigger.de
 - **PDF generation:** choose a maintained renderer compatible with this deployment. React-pdf was mentioned in the earlier proposal but is not part of the owner's explicit stack list. *Superseded on 2026-10-16:* briefs are delivered as Google Doc links, so no PDF renderer is needed for now (see [Decided on 2026-10-16](#decided-on-2026-10-16)).
 - **UI styling:** Tailwind CSS and shadcn/ui were suggested earlier. Use them if appropriate; no final design system has been approved.
 
-## 5. First-version user experience
+### 5. First-version user experience
 
-### A. Analyze and save a reference
+#### A. Analyze and save a reference
 
 1. The user uploads a video file and optionally gives it a title or source link.
 2. The application shows upload progress and then processing status.
@@ -612,7 +660,7 @@ Do not silently replace the selected stack with Next.js, Supabase, or Trigger.de
 
 This flow works without a product profile.
 
-### B. Create or select a product
+#### B. Create or select a product
 
 Collect enough information to make a useful adaptation:
 
@@ -626,7 +674,7 @@ Collect enough information to make a useful adaptation:
 
 Allow manual entry and editing. A supplied product-page URL is a source reference; it must not be represented as successfully imported unless its contents were actually retrieved and reviewed. Automatic product-page import can be added after the manual flow works.
 
-### C. Generate and edit an adaptation
+#### C. Generate and edit an adaptation
 
 1. Select a saved analysis and a product profile.
 2. Generate a product-specific brief that preserves the chosen reference structure.
@@ -634,7 +682,7 @@ Allow manual entry and editing. A supplied product-page URL is a source referenc
 4. Let the user edit suggested lines, filming instructions, and timing.
 5. Save revisions. Regeneration must not overwrite manual edits without an explicit user action.
 
-### D. Deliver the affiliate brief
+#### D. Deliver the affiliate brief
 
 The final brief should contain:
 
@@ -653,7 +701,7 @@ The final brief should contain:
 
 Sharing should be an explicit action. Provide revocable access to the selected brief version. Affiliates should be able to read an approved shared brief without needing an editing account. Kai chose Google Doc links on 2026-10-16, replacing the share view and PDF first proposed here, and listed the brief rules every brief must follow (see [Decided on 2026-10-16](#decided-on-2026-10-16)).
 
-## 6. Architecture and boundaries
+### 6. Architecture and boundaries
 
 ```mermaid
 flowchart TD
@@ -667,13 +715,13 @@ flowchart TD
     UI --> OUT["Affiliate brief as a Google Doc link"]
 ```
 
-### React Router
+#### React Router
 
 Use framework loaders and actions for application reads and mutations. Keep AI credentials, Blob service credentials, and database credentials on the server. Routes should authorize requests, validate inputs, start jobs, and return promptly.
 
 List loaders return only what their page renders: names, version numbers, origins, and the few short fields a list shows, such as a product's brand or a brief's concept, never whole versions with transcripts and scenes, because loader data is written into the page's HTML. Route components, and every module they import, must not load `zod`, `effect`, `drizzle-orm`, or `pg`. A plugin in `vite.config.ts` fails the build when one of those packages reaches a browser chunk. A check the page needs only for display, such as whether a source link is safe to render, runs in the loader. In production, `server/ssr.ts` loads the server build once per server instance; in development it loads it on every request, so server edits apply without a restart.
 
-### Zod and Effect
+#### Zod and Effect
 
 Use Zod as the source of truth for the product, analysis, and brief contracts. Effect services should consume validated values and their inferred TypeScript types. Avoid maintaining a second, manually duplicated set of Effect schemas for those same contracts.
 
@@ -681,7 +729,7 @@ Use Effect inside request handlers and workflow step implementations. It can man
 
 The domain services are written in Effect throughout: they never throw, and each method's error type lists only the failures it can produce (see [Workspaces and data model](#workspaces-and-data-model)). Database calls have no per-call timeouts or retries of their own: the connection pool's 10-second connection timeout applies, and Workflow retries a failed step. Build the Gemini, Blob, and Sandbox clients the same way as the domain services, but give them timeouts, and plan their retries together with Workflow's own step retries.
 
-### Vercel Workflows
+#### Vercel Workflows
 
 Keep workflow orchestration small and deterministic. Perform network, database, and filesystem operations inside step functions with full runtime access.
 
@@ -691,13 +739,13 @@ Workflows own durable progress and recovery. Coordinate their retry policy with 
 
 Design writes and job creation to tolerate repeated execution. Use stable job/stage keys and database constraints to prevent duplicate application records. Persist completed stage outputs so a later failure can reuse them. Write a job's result and finish the job in one transaction (`Jobs.completeAnalysis`, `Jobs.completeBrief`): a step that appends a version and then marks the job succeeded in a later call can't be retried safely. Do not assume retries provide exactly-once behavior for external AI requests or billing.
 
-### Vercel Sandbox
+#### Vercel Sandbox
 
 Use Sandbox when media preparation is necessary: inspect metadata, extract reference frames, create a clip, or normalize a format. Gemini can accept video directly, so do not automatically re-encode every upload.
 
 Configure job limits and clean up compute after use. Store required outputs in Blob before ending a session, and save their references in Neon. Let the workflow wait or poll for remote AI operations rather than keeping a Sandbox running solely to wait.
 
-### Vercel Blob and Gemini file access
+#### Vercel Blob and Gemini file access
 
 Upload videos directly from the browser to Blob using server-authorized upload tokens. Configure file type/size limits and bind uploads to a workspace and source-video record. Use multipart uploads when appropriate.
 
@@ -705,17 +753,17 @@ Private Blob URLs are not automatically readable by Gemini. The processing servi
 
 Provide authenticated access or appropriately scoped, expiring access for previews and screenshots. Keep large media bytes out of the database and workflow history; store references there.
 
-### Neon
+#### Neon
 
 Use Neon for the application's durable business data. Associate records with a workspace and enforce authorization for reads, writes, jobs, and sharing. Blob storage and workspace membership alone do not automatically enforce application-level permissions.
 
 Keep database connections compatible with the Vercel runtime. Choose transaction and connection behavior based on the operations being performed. Keep credentials on the server and include migrations in version control.
 
-## 7. Suggested processing workflows
+### 7. Suggested processing workflows
 
 These are suggested interfaces, not required final function names.
 
-### `analyzeReference(sourceVideoId)`
+#### `analyzeReference(sourceVideoId)`
 
 1. Load the authorized source record and inspect file metadata.
 2. Prepare media and reference screenshots if required.
@@ -725,7 +773,7 @@ These are suggested interfaces, not required final function names.
 6. Flag missing or uncertain content for review.
 7. Save a versioned analysis and mark the job ready.
 
-### `generateBrief(analysisVersionId, productVersionId, options)`
+#### `generateBrief(analysisVersionId, productVersionId, options)`
 
 1. Load the selected analysis and a snapshot of the selected product facts.
 2. Generate an adaptation according to the requested closeness and tone.
@@ -733,13 +781,13 @@ These are suggested interfaces, not required final function names.
 4. Check claims against supplied product facts and check that the suggested lines fit the target duration.
 5. Save a new draft version and mark the job ready for editing.
 
-### `exportBrief(briefVersionId, format)`
+#### `exportBrief(briefVersionId, format)`
 
 Render the selected version, save the export to Blob, and associate the resulting artifact with that exact version. A later edit should not silently change what an affiliate has already been sent. *Changed on 2026-10-16:* the export is a Google Doc link rather than a file in Blob (see [Decided on 2026-10-16](#decided-on-2026-10-16)). The rule still holds: make each Google Doc from one exact brief version.
 
 Rewriting a brief or selecting another product should reuse the saved analysis. A user may explicitly request reanalysis when changing extraction settings or correcting a deficient source breakdown.
 
-## 8. Suggested data model
+### 8. Suggested data model
 
 The following are logical entities. Use relational tables and validated JSON/JSONB where practical; every item does not need a separate table immediately.
 
@@ -758,11 +806,11 @@ The artifact and share link rows were designed for a share view and PDF export. 
 
 A source scene should include an ID, its role in the video, start/end time, spoken dialogue, on-screen text, visual description, framing/action notes, and optional reference-frame links. The creative breakdown names the hook, the format and style, and the reasons the video likely works, with links to the scenes behind each reason.
 
-An adapted scene should include its source-scene reference, target duration, talking points with suggested lines, filming instructions, editing notes, and the product facts supporting relevant claims. *Changed on 2026-10-19:* brief schema version 2 replaces scenes with beats in Kai's layout and drops editing notes and on-screen text; it adds the chosen angle and its reason, hook options, the pre-filming setup and numbered non-negotiables with their reasons (see [Briefs in Kai's layout](#briefs-in-kevins-layout-step-8)).
+An adapted scene should include its source-scene reference, target duration, talking points with suggested lines, filming instructions, editing notes, and the product facts supporting relevant claims. *Changed on 2026-10-19:* brief schema version 2 replaces scenes with beats in Kai's layout and drops editing notes and on-screen text; it adds the chosen angle and its reason, hook options, the pre-filming setup and numbered non-negotiables with their reasons (see [Briefs in Kai's layout](#briefs-in-kais-layout-step-8)).
 
 Preserve provenance: distinguish source observations, AI interpretations, generated instructions, and user edits.
 
-## 9. AI behavior and quality expectations
+### 9. AI behavior and quality expectations
 
 - Request structured output with a defined contract, then validate it with Zod at runtime.
 - Keep spoken dialogue separate from captions and other visible text.
@@ -771,7 +819,7 @@ Preserve provenance: distinguish source observations, AI interpretations, genera
 - When citing a product claim, keep its qualifiers, such as "in as little as 5 minutes" or "with continued use", and cite the claim that matches what the scene shows. An instant result must not cite a continued-use claim, and the story must not imply a benefit no claim covers, such as a problem scene that suggests the product fixes something it isn't claimed to.
 - Carry every must-say line of the product version into the brief, in its talking points or filming directions (briefs don't suggest on-screen text), and stage the product's directions from their starting state, such as clean, dry skin. The brief page doesn't list the product's must-say lines, so an affiliate filming from the brief can't notice one is missing.
 - Follow the product's own directions even where the reference used its product differently. If the reference's product replaced a step (patches *instead of* concealer) and the new product goes before that step (gel *before* makeup), change the script, not the directions. Check each spoken line against them too: a line delivered while the face must stay still becomes a voiceover. Apply must-avoid rules to every shot they cover. A rule about before and after shots covers every shot that shows the face, because each one is a before or an after.
-- Follow the brief rules Kai approved on 2026-10-16 and run his nine checks on every generated eye gel brief before anyone sees it (see [Decided on 2026-10-16](#decided-on-2026-10-16)). The checks can scan for banned framing, such as tiredness, physical or structural claims and sales urgency, and for the required product facts. A banned word can also appear in an allowed instruction, such as "no smiling", so treat a match as a flag to review, not as proof of a violation. *Status on 2026-10-19:* generated briefs get product-driven flags, not the nine checks themselves (see [Briefs in Kai's layout](#briefs-in-kevins-layout-step-8)).
+- Follow the brief rules Kai approved on 2026-10-16 and run his nine checks on every generated eye gel brief before anyone sees it (see [Decided on 2026-10-16](#decided-on-2026-10-16)). The checks can scan for banned framing, such as tiredness, physical or structural claims and sales urgency, and for the required product facts. A banned word can also appear in an allowed instruction, such as "no smiling", so treat a match as a flag to review, not as proof of a violation. *Status on 2026-10-19:* generated briefs get product-driven flags, not the nine checks themselves (see [Briefs in Kai's layout](#briefs-in-kais-layout-step-8)).
 - Keep the reference's structure and replace its framing with the brand's. A reference often frames under-eye bags as tiredness, and a close adaptation tends to copy that framing along with the structure; the hand-written sample brief did exactly that until 2026-10-16. The brief keeps the beats, pacing and proof shot, and uses the product's own framing.
 - Write talking points, not a script: a direction for each point, with at most one short example line, and some points with no line. Kai rejected a brief whose beats each had about three 15–25-word quoted lines.
 - Choose the angle that best fits the reference from the product's approved angles, and say why. Left to itself, Kai's Gem kept choosing the concealer angle.
@@ -789,9 +837,9 @@ Zod validates the data's structure. Additional application checks are needed for
 
 Gemini is the initial provider because its video capabilities fit this workflow. Model superiority has not been established. A later evaluation can compare providers on representative videos without changing the product's core data contracts.
 
-## 10. Scope boundaries
+### 10. Scope boundaries
 
-### Include in the first useful version
+#### Include in the first useful version
 
 - Workspace access and authorized file uploads.
 - Reference analysis without a product.
@@ -801,7 +849,7 @@ Gemini is the initial provider because its video capabilities fit this workflow.
 - Durable jobs with visible status and actionable failure messages.
 - Saved brief versions, delivered as Google Doc links.
 
-### Defer unless requested or clearly necessary
+#### Defer unless requested or clearly necessary
 
 - Importing from every social platform or accepting arbitrary inaccessible video URLs.
 - Automatically creating finished videos, avatars, cloned voices, or replacement footage.
@@ -813,7 +861,7 @@ Gemini is the initial provider because its video capabilities fit this workflow.
 
 The original aspiration was “any video.” Treat that as a direction for broader support, not a promise that the first version can ingest every platform, format, duration, or access-controlled link.
 
-## 11. Implementation order
+### 11. Implementation order
 
 1. **Inspect the destination repository.** Read its instructions, identify existing work, and determine whether this is a new app or an addition. Do not assume a repository from the original conversation.
 2. **Resolve and pin dependencies.** Verify the selected stable versions, runtime support, React Router deployment integration, and Workflow integration.
@@ -822,13 +870,13 @@ The original aspiration was “any video.” Treat that as a direction for broad
 5. **Build the interface with labeled fixtures.** Support reference analysis and product adaptation as separate experiences. Fixture output must be visibly identified as sample data. Done on 2026-10-14 (see [Interface and sample data](#interface-and-sample-data-step-5)). On 2026-10-15 the [creative breakdown](#creative-breakdown) and the eye gel sample data were added from the [original request](#the-original-request). The owner's click-through review was planned next; the owner asked for step 6 on 2026-10-16.
 6. **Connect Blob uploads and job status.** Verify an authorized upload, storage reference, job creation, and return-to-job experience. Done on 2026-10-16 (see [Uploads and analysis jobs](#uploads-and-analysis-jobs-step-6)).
 7. **Implement actual video analysis.** Connect Gemini file ingestion, optional Sandbox preparation, structured extraction, validation, and persistence. The structured output includes the [creative breakdown](#creative-breakdown) and each scene's role. Done on 2026-10-16 without Sandbox preparation (see [Video analysis](#video-analysis-step-7)); frame extraction and reference screenshots remain open.
-8. **Implement adaptation and editing.** Generate from the saved analysis and product facts, preserve revisions, and make individual scenes editable. Briefs follow Kai's layout and pass his nine checks before anyone sees them (see [Decided on 2026-10-16](#decided-on-2026-10-16)). Done on 2026-10-19 except the nine checks, which generated briefs get only as review flags (see [Briefs in Kai's layout](#briefs-in-kevins-layout-step-8)).
+8. **Implement adaptation and editing.** Generate from the saved analysis and product facts, preserve revisions, and make individual scenes editable. Briefs follow Kai's layout and pass his nine checks before anyone sees them (see [Decided on 2026-10-16](#decided-on-2026-10-16)). Done on 2026-10-19 except the nine checks, which generated briefs get only as review flags (see [Briefs in Kai's layout](#briefs-in-kais-layout-step-8)).
 9. **Implement delivery.** Deliver a selected brief version as a Google Doc link, with revocable access. This needs access to Beauty Co.'s Google Workspace. Until then, **Copy for Google Docs** puts the brief on the clipboard for pasting into a Doc (since 2026-10-19).
 10. **Exercise recovery and realistic examples.** Fix failures that prevent a creator from obtaining a complete, usable brief.
 
 If credentials are unavailable, complete the schema, interface, provider boundaries, and fixture-based development that can proceed independently. Clearly identify the remaining live integration work. Never present fixture output as a successful AI analysis.
 
-## 12. Acceptance criteria and verification
+### 12. Acceptance criteria and verification
 
 The first useful version is complete when:
 
@@ -849,7 +897,7 @@ Use meaningful checks for the actual risks: schema rejection, invalid AI output,
 
 Evaluate a small representative set of videos when real references are supplied. Suggested dimensions are transcript accuracy, caption/shot coverage, timing fidelity, product grounding, affiliate usability, latency, and processing cost. Do not claim these qualities were already measured in the planning conversation.
 
-## 13. Reference documentation
+### 13. Reference documentation
 
 These are starting points. Verify the current documentation and supported releases when implementing.
 
@@ -867,9 +915,3 @@ These are starting points. Verify the current documentation and supported releas
 - Vercel Sandbox: https://vercel.com/docs/sandbox
 - Vercel Blob private storage: https://vercel.com/docs/vercel-blob/private-storage
 - Vercel Blob client uploads: https://vercel.com/docs/vercel-blob/client-upload
-
-## 14. What the coding agent should report back
-
-Explain what is implemented, which exact dependency/model versions were selected, which integrations ran against real services, and what verification passed. Link the application and relevant files. Identify any remaining setup or unresolved limitations accurately.
-
-Keep the owner's original objective visible throughout the build: **turn a reference video's words and visuals into a product-specific brief that an affiliate can actually film.**
